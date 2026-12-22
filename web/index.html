@@ -1,0 +1,33 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Réservations de l’hôtel</title>
+<style>:root{color-scheme:light dark}body{font:16px Georgia,serif;max-width:28rem;margin:2rem auto;padding:0 1rem}
+label{display:block;margin:.6rem 0}input{display:block;width:100%;box-sizing:border-box;font:inherit;padding:.4rem}
+button{font:inherit;padding:.4rem .8rem;margin:.3rem .3rem 0 0}pre{white-space:pre-wrap;border-top:2px solid;padding-top:1rem}</style>
+<div id="root"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script>
+const h = React.createElement;
+const labels = {nom:'Nom',prenom:'Prénom',email:'E-mail',telephone:'Téléphone',chambreId:'Chambre (1, 2 ou 3)',dateDebut:'Date de début',dateFin:'Date de fin',preferences:'Préférences'};
+function App() {
+  const [f, set] = React.useState({chambreId: 1});
+  const [id, setId] = React.useState('');
+  const [out, setOut] = React.useState('');
+  async function send(method) {
+    if (method !== 'POST' && !id) return setOut('Entrez d’abord le numéro de réservation.');
+    const res = await fetch('/api/reservations' + (method === 'POST' ? '' : '/' + id),
+      {method, headers: {'Content-Type': 'application/json'}, body: ['POST','PUT'].includes(method) ? JSON.stringify(f) : undefined});
+    const text = await res.text();
+    if (!res.ok) return setOut('Erreur ' + res.status + '. Vérifiez le numéro et les champs.');
+    if (!text) return setOut('Réservation supprimée.');
+    const data = JSON.parse(text); set(data); setId(data.id); setOut(JSON.stringify(data, null, 2));
+  }
+  return h('main', null, h('h1', null, 'Réservations'),
+    h('label', null, 'Numéro de réservation', h('input', {value: id, onChange: e => setId(e.target.value)})),
+    Object.entries(labels).map(([k, l]) => h('label', {key: k}, l, h('input', {
+      type: k.startsWith('date') ? 'date' : 'text', value: f[k] ?? '', onChange: e => set({...f, [k]: e.target.value})}))),
+    [['POST','Créer'],['GET','Consulter'],['PUT','Modifier'],['DELETE','Supprimer']].map(([m, l]) => h('button', {key: m, onClick: () => send(m)}, l)),
+    h('pre', null, out));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+</script></html>
